@@ -1,4 +1,5 @@
 from .protocol import Paper
+import html
 import math
 
 
@@ -52,7 +53,7 @@ def get_empty_html():
   """
   return block_template
 
-def get_block_html(title:str, authors:str, rate:str, tldr:str, pdf_url:str, affiliations:str=None):
+def get_block_html(title:str, authors:str, rate:str, tldr:str, abstract_en:str, abstract_zh:str, pdf_url:str, affiliations:str=None):
     block_template = """
     <table border="0" cellpadding="0" cellspacing="0" width="100%" style="font-family: Arial, sans-serif; border: 1px solid #ddd; border-radius: 8px; padding: 16px; background-color: #f9f9f9;">
     <tr>
@@ -77,6 +78,16 @@ def get_block_html(title:str, authors:str, rate:str, tldr:str, pdf_url:str, affi
             <strong>TLDR:</strong> {tldr}
         </td>
     </tr>
+    <tr>
+        <td style="font-size: 13px; color: #333; padding: 8px 0; line-height: 1.6;">
+            <strong>摘要 (ZH):</strong> {abstract_zh}
+        </td>
+    </tr>
+    <tr>
+        <td style="font-size: 13px; color: #555; padding: 8px 0; line-height: 1.6;">
+            <strong>Abstract (EN):</strong> {abstract_en}
+        </td>
+    </tr>
 
     <tr>
         <td style="padding: 8px 0;">
@@ -85,7 +96,16 @@ def get_block_html(title:str, authors:str, rate:str, tldr:str, pdf_url:str, affi
     </tr>
 </table>
 """
-    return block_template.format(title=title, authors=authors,rate=rate, tldr=tldr, pdf_url=pdf_url, affiliations=affiliations)
+    return block_template.format(
+        title=html.escape(title or ""),
+        authors=html.escape(authors or ""),
+        rate=html.escape(str(rate)),
+        tldr=html.escape(tldr or ""),
+        abstract_en=html.escape(abstract_en or ""),
+        abstract_zh=html.escape(abstract_zh or ""),
+        pdf_url=html.escape(pdf_url or ""),
+        affiliations=html.escape(affiliations or ""),
+    )
 
 def get_stars(score:float):
     full_star = '<span class="full-star">⭐</span>'
@@ -125,7 +145,7 @@ def render_email(papers:list[Paper]) -> str:
                 affiliations += ', ...'
         else:
             affiliations = 'Unknown Affiliation'
-        parts.append(get_block_html(p.title, authors, rate, p.tldr, p.pdf_url, affiliations))
+        parts.append(get_block_html(p.title, authors, rate, p.tldr, p.abstract, p.abstract_zh, p.pdf_url, affiliations))
 
     content = '<br>' + '</br><br>'.join(parts) + '</br>'
     return framework.replace('__CONTENT__', content)

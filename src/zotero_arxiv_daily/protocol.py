@@ -46,6 +46,7 @@ class Paper:
     pdf_url: Optional[str] = None
     full_text: Optional[str] = None
     tldr: Optional[str] = None
+    abstract_zh: Optional[str] = None
     affiliations: Optional[list[str]] = None
     score: Optional[float] = None
 
@@ -94,6 +95,29 @@ class Paper:
             tldr = self.abstract
             self.tldr = tldr
             return tldr
+
+    def generate_abstract_zh(self, openai_client: OpenAI, llm_params: dict) -> str:
+        if not self.abstract:
+            self.abstract_zh = "（无英文摘要）"
+            return self.abstract_zh
+        try:
+            zh = _request_llm(
+                openai_client,
+                llm_params,
+                [
+                    {
+                        "role": "system",
+                        "content": "你是一位专业的学术翻译助手。请将下面论文的英文摘要准确、流畅地翻译为简体中文，保留专业术语（必要时括号标注英文），只输出中文译文，不要添加多余说明。",
+                    },
+                    {"role": "user", "content": self.abstract},
+                ],
+            )
+            self.abstract_zh = zh.strip()
+            return self.abstract_zh
+        except Exception as e:
+            logger.warning(f"Failed to translate abstract of {self.url}: {e}")
+            self.abstract_zh = f"（中文摘要生成失败：{e}）"
+            return self.abstract_zh
 
     def _generate_affiliations_with_llm(self, openai_client:OpenAI,llm_params:dict) -> Optional[list[str]]:
         if self.full_text is not None:

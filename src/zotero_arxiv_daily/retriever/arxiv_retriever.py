@@ -261,8 +261,19 @@ class ArxivRetriever(BaseRetriever):
             i for i in feed.entries
             if i.get("arxiv_announce_type", "new") in allowed_announce_types
         ]
+        if not target_entries and self.config.executor.debug:
+            cat_query = "+OR+".join(f"cat:{c}" for c in self.config.source.arxiv.category)
+            fallback_url = (
+                f"https://export.arxiv.org/api/query?search_query={cat_query}"
+                "&sortBy=submittedDate&sortOrder=descending&max_results=5"
+            )
+            logger.info(
+                f"RSS feed returned 0 entries in debug mode; falling back to latest arXiv API entries: {fallback_url}"
+            )
+            fallback_feed = feedparser.parse(fallback_url)
+            target_entries = list(getattr(fallback_feed, "entries", []) or [])
         if self.config.executor.debug:
-            target_entries = target_entries[:10]
+            target_entries = target_entries[:5]
 
         seen_paper_ids = set()
         raw_papers = []
